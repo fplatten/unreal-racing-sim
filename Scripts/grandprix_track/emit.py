@@ -14,4 +14,4 @@ open('final_px.txt','w').write('\n'.join('%.1f %.1f'%(q[1]/sc,-q[0]/sc) for q in
 lines=[]
 for k in range(0,len(pts),6):
     lines.append('\t'+' '.join('{%.2ff, %.2ff},'%q for q in pts[k:k+6]))
-open('RoadLayout.inl','w').write('\n'.join(lines)+'\n')
+open('GrandPrixLayout.inl','w').write('\n'.join(lines)+'\n')

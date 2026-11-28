@@ -6,9 +6,9 @@ void FTrackSurface::Sample(const FVector& P, float& OutZ, FVector& OutNormal, bo
 {
 	const FTrackSpline::FTrackPos Tp = Track->Project(P);
 	const float S = Tp.S, D = Tp.D;
-	if (FTrackSpline::IsRoadCourse())
+	if (FTrackSpline::IsGrandPrix())
 	{
-		// the road course: one surface across the road, kerbs and run-off (and on past the walls,
+		// the Grand Prix circuit: one surface across the road, kerbs and run-off (and on past the walls,
 		// so a car that gets over one still has ground under it); the kerbs grip like the road
 		OutZ = Track->Height(S, D);
 		OutNormal = Track->SurfaceNormal(S, D);

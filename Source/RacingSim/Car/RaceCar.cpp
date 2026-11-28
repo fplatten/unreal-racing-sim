@@ -371,7 +371,7 @@ void ARaceCar::PT_Teleport(const FTrackSpline& Spline, float S, float D, float S
 {
 	if (!Rb) return;
 	const FVector Normal = Spline.SurfaceNormal(S, D);
-	// along the road, up or down its slope (the road course's hills)
+	// along the road, up or down its slope (the Grand Prix circuit's hills)
 	FVector Fwd = Spline.Forward(S);
 	Fwd = (Fwd - Normal * FVector::DotProduct(Fwd, Normal)).GetSafeNormal();
 	const FVector ComPos = Spline.Point(S, D) + Normal * (Spec.RideHeight() + 0.03f);

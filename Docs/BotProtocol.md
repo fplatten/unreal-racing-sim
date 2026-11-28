@@ -19,7 +19,7 @@ version) speak the same protocol, so a bot written once races in either.
 | `d` | Lateral offset from the centerline, m. **Positive to the right.** |
 | `curvature` | 1/m. **Positive for a left-hand bend.** |
 | `headingErr`, `yawRate`, `steer` | **Positive to the right.** |
-| `minD` / `maxD` | Where the walls are at `s`. This is how far a car can go; the tarmac's edges are inside it, with grass (and kerbs) between. On the road course the tarmac is about ±6.5 m. |
+| `minD` / `maxD` | Where the walls are at `s`. This is how far a car can go; the tarmac's edges are inside it, with grass (and kerbs) between. On the Grand Prix circuit the tarmac is about ±6.5 m. |
 
 ## Messages
 
@@ -41,7 +41,7 @@ version) speak the same protocol, so a bot written once races in either.
 ### game → bot: `track`
 The whole track, sent once per race:
 ```json
-{"type":"track","layout":"road","length":7004,"step":5,
+{"type":"track","layout":"grandprix","length":7004,"step":5,
  "columns":"s,x,y,z,heading,curvature,minD,maxD,bank,grade",
  "samples":[[0,12.3,4.1,-80.2,1.5708,0.0,-16.5,13.5,0,0.002], ...]}
 ```
@@ -116,7 +116,7 @@ back onto the track.
 ```json
 {"type":"event","event":"trackLimits","tick":3302,"s":6686,"penalty":3,"count":2}
 ```
-`trackLimits` is the road course's track-limits rule, which applies to every car:
+`trackLimits` is the Grand Prix circuit's track-limits rule, which applies to every car:
 - **The offence:** all four wheels off the tarmac for more than 0.5 s at over 15 m/s, whether you cut a corner or ran wide.
 - **The penalty:** the throttle is held to 20% for 3 s.
 - **Counting again:** the next offence counts only after the car has been back on the tarmac.
@@ -124,7 +124,7 @@ back onto the track.
 ### game → bot: `bye`
 The classification at the end:
 ```json
-{"type":"bye","track":"road","laps":3,"order":[{"carId":1,"name":"Crimson","bot":false,"position":1,
+{"type":"bye","track":"grandprix","laps":3,"order":[{"carId":1,"name":"Crimson","bot":false,"position":1,
   "laps":3,"finished":true,"finishTime":345.2,"bestLap":113.9,"distance":21012,"contacts":0,"trackLimits":0,"lost":false}, ...]}
 ```
 
@@ -142,12 +142,12 @@ The classification at the end:
 
 - **Java, headless:**
   ```
-  ./gradlew botRace -Ptrack=road -Plaps=3 -Popponents=7 -PbotCount=1 [-Plockstep=false] [-Pstart=1] [-Pseed=42] [-Presults=out.json]
+  ./gradlew botRace -Ptrack=grandprix -Plaps=3 -Popponents=7 -PbotCount=1 [-Plockstep=false] [-Pstart=1] [-Pseed=42] [-Presults=out.json]
   ```
   Start your bot once the race prints "Waiting for 1 bot(s)...".
 - **Java, the game:**
   ```
-  ./gradlew run -Pbots=4510 [-Ptrack=road]
+  ./gradlew run -Pbots=4510 [-Ptrack=grandprix]
   ```
   Or set `RACINGSIM_BOTS=4510` for the packaged game.
   - Bots that are connected when the race starts take AI cars, from the back of the grid forwards.

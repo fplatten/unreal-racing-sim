@@ -186,7 +186,7 @@ void AScenery::PlaceStands(UStaticMesh* Mesh, float S0, float S1, bool bRight, f
 	}
 }
 
-int32 AScenery::BuildRoadCourse()
+int32 AScenery::BuildGrandPrix()
 {
 	// stands along the start / finish straight and round the first-turn hairpin, the paddock and
 	// timing tower on the left of the grid, stands beside the valley sweep and at the last
@@ -255,7 +255,7 @@ int32 AScenery::Build(const AOvalTrack* InTrack)
 	using T = FTrackSpline;
 	const FTrackSpline& Spline = Track->GetSpline();
 	Center = Spline.GetCenter();
-	if (FTrackSpline::IsRoadCourse()) return BuildRoadCourse();
+	if (FTrackSpline::IsGrandPrix()) return BuildGrandPrix();
 
 	UStaticMesh* Grandstand = LoadMesh(TEXT("grandstand"));
 	// front straight: the whole straight, so the starting grid always has stands behind it

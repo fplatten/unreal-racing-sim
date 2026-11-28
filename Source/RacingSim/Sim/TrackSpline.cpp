@@ -42,7 +42,7 @@ void FTrackSpline::FSegment::ProjectXY(float X, float Y, float& OutU, float& Out
 FTrackSpline::FTrackSpline()
 {
 	if (IsOval()) BuildOval();
-	else BuildRoadCourse();
+	else BuildGrandPrix();
 }
 
 void FTrackSpline::BuildOval()
@@ -191,13 +191,13 @@ float FTrackSpline::Radius(float S, float D) const
 
 namespace
 {
-	/** A road-course turn: tighter than this radius (m). */
-	constexpr float RoadTurnRadius = 600.f;
+	/** A Grand Prix circuit turn: tighter than this radius (m). */
+	constexpr float GrandPrixTurnRadius = 600.f;
 }
 
 bool FTrackSpline::InTurn(float S) const
 {
-	if (!IsOval()) return FMath::Abs(Curvature(S)) > 1.f / RoadTurnRadius;
+	if (!IsOval()) return FMath::Abs(Curvature(S)) > 1.f / GrandPrixTurnRadius;
 	return Curvature(S) != 0.f;
 }
 
@@ -284,7 +284,7 @@ float FTrackSpline::Smooth(float X)
 
 float FTrackSpline::Bank(float S) const
 {
-	if (!IsOval()) return 0.f;   // the road course is flat across (its slopes run along the track)
+	if (!IsOval()) return 0.f;   // the Grand Prix circuit is flat across (its slopes run along the track)
 	S = WrapS(S);
 	float W = 0;
 	for (int32 Idx : Arcs)
@@ -364,23 +364,23 @@ FTrackSpline::FTrackPos FTrackSpline::Project(const FVector& World) const
 	return Out;
 }
 
-// ------------------------------------------------------------------------------ road course
+// ------------------------------------------------------------------------------ Grand Prix circuit
 
 namespace
 {
-	const FVector2D RoadPoints[] = {
-#include "Sim/RoadLayout.inl"
+	const FVector2D GrandPrixPoints[] = {
+#include "Sim/GrandPrixLayout.inl"
 	};
 
 	/**
-	 * The road course's height (m above its lowest point) at points along the lap (s from the
+	 * The Grand Prix circuit's height (m above its lowest point) at points along the lap (s from the
 	 * start/finish line): down from the first-turn hairpin into the valley, up the steep climb
 	 * (~17% at its steepest) and the long straight to the summit (102.2 m), down through the
 	 * hairpin and the long double left to the lowest point, and back up to the last chicane.
 	 * Monotone cubic in between, so the summit and the lowest point are exactly these.
 	 */
 	struct FElevKey { float S, Z; };
-	const FElevKey RoadElevation[] = {
+	const FElevKey GrandPrixElevation[] = {
 		{ 0.f, 34.2f }, { 215.f, 37.2f }, { 780.f, 12.2f }, { 1140.f, 53.2f }, { 2240.f, 102.2f }, { 2360.f, 100.2f },
 		{ 2500.f, 94.2f }, { 2910.f, 82.2f }, { 3140.f, 74.2f }, { 3790.f, 50.2f }, { 4110.f, 38.2f }, { 4355.f, 32.2f },
 		{ 4520.f, 27.2f }, { 4800.f, 12.2f }, { 5070.f, 0.0f }, { 5410.f, 4.2f }, { 5780.f, 14.2f }, { 6050.f, 23.2f },
@@ -481,25 +481,25 @@ int32 FTrackSpline::NearestSample(float X, float Y, int32 MaxRing) const
 	return Best;
 }
 
-void FTrackSpline::BuildRoadCourse()
+void FTrackSpline::BuildGrandPrix()
 {
-	Length = RoadLength;
-	RoadInner = -RoadHalfWidth;
-	RoadOuter = RoadHalfWidth;
+	Length = GrandPrixLength;
+	RoadInner = -GrandPrixHalfWidth;
+	RoadOuter = GrandPrixHalfWidth;
 	ApronInner = RoadInner;
 	InnerWall = RoadInner - 8.f;
 
 	// ---- centerline: centripetal Catmull-Rom through the control points, scaled to the lap
 	// length and resampled every metre ----
-	const int32 NumCtrl = UE_ARRAY_COUNT(RoadPoints);
+	const int32 NumCtrl = UE_ARRAY_COUNT(GrandPrixPoints);
 	TArray<FVector2D> Dense;
 	const int32 Sub = 20;
 	for (int32 i = 0; i < NumCtrl; i++)
 	{
-		const FVector2D& P0 = RoadPoints[Wrap(i - 1, NumCtrl)];
-		const FVector2D& P1 = RoadPoints[i];
-		const FVector2D& P2 = RoadPoints[Wrap(i + 1, NumCtrl)];
-		const FVector2D& P3 = RoadPoints[Wrap(i + 2, NumCtrl)];
+		const FVector2D& P0 = GrandPrixPoints[Wrap(i - 1, NumCtrl)];
+		const FVector2D& P1 = GrandPrixPoints[i];
+		const FVector2D& P2 = GrandPrixPoints[Wrap(i + 1, NumCtrl)];
+		const FVector2D& P3 = GrandPrixPoints[Wrap(i + 2, NumCtrl)];
 		for (int32 k = 0; k < Sub; k++) Dense.Add(CatmullRom(P0, P1, P2, P3, k / (float)Sub));
 	}
 	TArray<double> Cum;
@@ -539,12 +539,12 @@ void FTrackSpline::BuildRoadCourse()
 
 	// ---- elevation: monotone cubic (Fritsch-Carlson) through the keys, around the loop ----
 	{
-		const int32 K = UE_ARRAY_COUNT(RoadElevation);
+		const int32 K = UE_ARRAY_COUNT(GrandPrixElevation);
 		TArray<float> Ks, Zs;
 		for (int32 i = 0; i < K; i++)
 		{
-			Ks.Add(RoadElevation[i].S * (Length / RoadLength));
-			Zs.Add(RoadElevation[i].Z);
+			Ks.Add(GrandPrixElevation[i].S * (Length / GrandPrixLength));
+			Zs.Add(GrandPrixElevation[i].Z);
 		}
 		auto H = [&](int32 i) { const int32 j = (i + 1) % K; return (j == 0 ? Ks[0] + Length : Ks[j]) - Ks[i]; };
 		auto Delta = [&](int32 i) { return (Zs[(i + 1) % K] - Zs[i]) / H(i); };
@@ -574,11 +574,11 @@ void FTrackSpline::BuildRoadCourse()
 		for (int32 i = 0; i < N; i++) Slope[i] = (Elev[(i + 1) % N] - Elev[Wrap(i - 1, N)]) / (2.f * Ds);
 	}
 
-	// ---- turns: where the curvature is tighter than RoadTurnRadius ----
+	// ---- turns: where the curvature is tighter than GrandPrixTurnRadius ----
 	TurnDir.SetNum(N);
 	ToTurn.SetNum(N);
 	ToExit.SetNum(N);
-	auto IsTurn = [this](int32 i) { return FMath::Abs(Kappa[i]) > 1.f / RoadTurnRadius; };
+	auto IsTurn = [this](int32 i) { return FMath::Abs(Kappa[i]) > 1.f / GrandPrixTurnRadius; };
 	{
 		int32 Start = 0;
 		while (Start < N && IsTurn(Start)) Start++;          // begin on a straight
@@ -638,15 +638,15 @@ void FTrackSpline::BuildRoadCourse()
 		Center = FVector((MinX + MaxX) / 2, (MinY + MaxY) / 2, 0);
 	}
 
-	BuildRoadWalls();
+	BuildGrandPrixWalls();
 }
 
-void FTrackSpline::BuildRoadWalls()
+void FTrackSpline::BuildGrandPrixWalls()
 {
 	// Grass run-off out to a wall (barrier) on each side: wider on the outside of the turns,
 	// narrower where the road passes close to another part of the circuit (each side keeps to its
 	// half of the gap) and on the inside of a tight turn (never near the turn's center).
-	const float Half = RoadHalfWidth;
+	const float Half = GrandPrixHalfWidth;
 	TArray<float> CornerK = Kappa;      // the turn around here (+ left)
 	BlurLoop(CornerK, 25.f);
 	WallLeft.SetNum(N);
@@ -724,7 +724,7 @@ void FTrackSpline::BuildRoadWalls()
 		if (FMath::Abs(Kappa[i]) < 1.f / 250.f) continue;
 		for (int32 k = -18; k <= 18; k++) Kerbs[Wrap(i + k, N)] = 3;
 	}
-	UE_LOG(LogTemp, Display, TEXT("Road course: %d samples, %d turns, heights %.1f .. %.1f m"), N, Corners.Num(),
+	UE_LOG(LogTemp, Display, TEXT("Grand Prix circuit: %d samples, %d turns, heights %.1f .. %.1f m"), N, Corners.Num(),
 		FMath::Min(Elev), FMath::Max(Elev));
 }
 
@@ -795,7 +795,7 @@ namespace PitLane
 
 	float InnerLimit(float S)
 	{
-		if (!FTrackSpline::IsOval()) return FTrackSpline::InnerWall;   // (the road course: see FTrackSpline::MinD)
+		if (!FTrackSpline::IsOval()) return FTrackSpline::InnerWall;   // (the Grand Prix circuit: see FTrackSpline::MinD)
 		if (InPitRoad(S)) return BackDAt(S);
 		if (InExitLane(S)) return LaneInnerAt(S) - 25.f;
 		return FTrackSpline::InnerWall;

@@ -1,4 +1,4 @@
-// The road course: the parts of AOvalTrack that build its road, kerbs,
+// The Grand Prix circuit: the parts of AOvalTrack that build its road, kerbs,
 // run-off, barriers and the hills around it. The oval's own builders are in OvalTrack.cpp.
 
 #include "Track/OvalTrack.h"
@@ -29,7 +29,7 @@ namespace
 
 // ----------------------------------------------------------------------------- road surface
 
-void AOvalTrack::BuildRoadCourse(FMeshBuilder& Asphalt, FMeshBuilder& AsphaltVis, FMeshBuilder& PaintMb, FMeshBuilder& GrassMb,
+void AOvalTrack::BuildGrandPrix(FMeshBuilder& Asphalt, FMeshBuilder& AsphaltVis, FMeshBuilder& PaintMb, FMeshBuilder& GrassMb,
 	FMeshBuilder& Wall, FMeshBuilder& Deco) const
 {
 	using T = FTrackSpline;

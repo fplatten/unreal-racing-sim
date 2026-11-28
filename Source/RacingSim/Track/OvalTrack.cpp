@@ -70,7 +70,7 @@ AOvalTrack::AOvalTrack()
 	GroundCollider->SetMobility(EComponentMobility::Static);
 	GroundCollider->SetHiddenInGame(true);
 	// static components cannot move once registered: place it here (2 km square, top at GroundZ;
-	// on a road course 2 m below its lowest point)
+	// on a Grand Prix circuit 2 m below its lowest point)
 	const FVector C = Spline.GetCenter();
 	const float FloorZ = FTrackSpline::IsOval() ? GroundZ : -2.f;
 	GroundCollider->SetBoxExtent(FVector(2000.f * 100.f, 2000.f * 100.f, 100.f));
@@ -168,7 +168,7 @@ void AOvalTrack::Build()
 	}
 	else
 	{
-		BuildRoadCourse(Asphalt, AsphaltVis, PaintMb, GrassMb, WallMb, Deco);
+		BuildGrandPrix(Asphalt, AsphaltVis, PaintMb, GrassMb, WallMb, Deco);
 	}
 
 	// the surfaces double as the static collider, as in the Java version
@@ -521,7 +521,7 @@ float AOvalTrack::Groove(float S, float D) const
 	// darkest and narrowest through the turns, with two darker wheel tracks there; wider and
 	// fainter on the straights; the amount varies a little along the lap
 	if (D < FTrackSpline::RoadInner - 0.01f || D > FTrackSpline::RoadOuter) return 0.f;
-	// 0 on the straights, 1 in the turns (a road course: tighter than ~120 m)
+	// 0 on the straights, 1 in the turns (a Grand Prix circuit: tighter than ~120 m)
 	const float Turn = FTrackSpline::IsOval() ? Spline.Bank(S) / FTrackSpline::BankAngle
 		: FMath::Clamp(FMath::Abs(Spline.Curvature(S)) * 120.f, 0.f, 1.f);
 	const float X = FMath::Abs(D - Line->Offset(S));

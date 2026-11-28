@@ -3,10 +3,10 @@
 #include "CoreMinimal.h"
 
 /** The circuits the game can race on. */
-enum class ETrackLayout : uint8 { Oval, Road };
+enum class ETrackLayout : uint8 { Oval, GrandPrix };
 
 /**
- * Port of com.racingsim.track.TrackSpline: the 2.5-mile rectangular oval, and the road course
+ * Port of com.racingsim.track.TrackSpline: the 2.5-mile rectangular oval, and the Grand Prix circuit
  * (see TrackSpline.cpp): one track is loaded at a time, chosen with
  * SelectLayout before the track is built, and the lap length, road edges and walls below are
  * that track's.
@@ -20,7 +20,7 @@ enum class ETrackLayout : uint8 { Oval, Road };
  *  - d: horizontal lateral offset from the centerline, positive = the driver's right (on the
  *       oval: outward, toward the outer wall, since all turns are left-handers).
  *
- * The road course is sampled every metre: centerline, heading, curvature, elevation and the
+ * The Grand Prix circuit is sampled every metre: centerline, heading, curvature, elevation and the
  * walls (barriers) on each side; positions between samples are interpolated, and Project uses
  * a spatial grid of the samples.
  */
@@ -33,9 +33,9 @@ public:
 	static constexpr float Turn = Mile / 4.f;
 	static constexpr float OvalLength = 2 * Straight + 2 * Chute + 4 * Turn;
 	static constexpr float TurnRadius = Turn / UE_HALF_PI;
-	/** The road course: 4.352 miles, clockwise, 102.2 m from its lowest point (z = 0) to its highest. */
-	static constexpr float RoadLength = 7004.f;
-	static constexpr float RoadHalfWidth = 6.5f;
+	/** The Grand Prix circuit: 4.352 miles, clockwise, 102.2 m from its lowest point (z = 0) to its highest. */
+	static constexpr float GrandPrixLength = 7004.f;
+	static constexpr float GrandPrixHalfWidth = 6.5f;
 	/** Kerbs: painted, raised a little, as grippy as the road. */
 	static constexpr float KerbWidth = 1.2f;
 	static constexpr float BarrierHeight = 1.0f;
@@ -44,11 +44,16 @@ public:
 	static inline ETrackLayout Layout = ETrackLayout::Oval;
 	static void SelectLayout(ETrackLayout L) { Layout = L; }
 	static bool IsOval() { return Layout == ETrackLayout::Oval; }
-	static bool IsRoadCourse() { return !IsOval(); }
-	/** "oval" / "road" (the -Track= / ?Track= option). */
-	static const TCHAR* LayoutKey(ETrackLayout L) { return L == ETrackLayout::Road ? TEXT("road") : TEXT("oval"); }
-	static ETrackLayout LayoutFromKey(const FString& Key) { return Key.Equals(TEXT("road"), ESearchCase::IgnoreCase) ? ETrackLayout::Road : ETrackLayout::Oval; }
-	static const TCHAR* LayoutName(ETrackLayout L) { return L == ETrackLayout::Road ? TEXT("4.352-MILE ROAD COURSE") : TEXT("2.5-MILE OVAL"); }
+	static bool IsGrandPrix() { return !IsOval(); }
+	/** "oval" / "grandprix" (the -Track= / ?Track= option). */
+	static const TCHAR* LayoutKey(ETrackLayout L) { return L == ETrackLayout::GrandPrix ? TEXT("grandprix") : TEXT("oval"); }
+	/** "grandprix" (also "gp" and the old name "road") is the Grand Prix circuit; anything else the oval. */
+	static ETrackLayout LayoutFromKey(const FString& Key)
+	{
+		return Key.Equals(TEXT("grandprix"), ESearchCase::IgnoreCase) || Key.Equals(TEXT("gp"), ESearchCase::IgnoreCase)
+			|| Key.Equals(TEXT("road"), ESearchCase::IgnoreCase) ? ETrackLayout::GrandPrix : ETrackLayout::Oval;
+	}
+	static const TCHAR* LayoutName(ETrackLayout L) { return L == ETrackLayout::GrandPrix ? TEXT("4.352-MILE GRAND PRIX CIRCUIT") : TEXT("2.5-MILE OVAL"); }
 
 	/** Lap length (m) of the current track. */
 	static inline float Length = OvalLength;
@@ -56,7 +61,7 @@ public:
 	static constexpr float BankAngle = 9.2f * UE_PI / 180.f;
 	static constexpr float BankRamp = 80.f;
 
-	// road edges and walls of the current track (oval values; the road course has no apron and
+	// road edges and walls of the current track (oval values; the Grand Prix circuit has no apron and
 	// its walls follow the track, see MinD / MaxD)
 	static inline float InnerWall = -18.f;
 	static inline float ApronInner = -15.f;
@@ -140,8 +145,8 @@ private:
 
 	const FSegment& SegmentAt(float S) const;
 	void BuildOval();
-	void BuildRoadCourse();
-	void BuildRoadWalls();
+	void BuildGrandPrix();
+	void BuildGrandPrixWalls();
 	void Locate(float S, int32& I0, int32& I1, float& T) const;
 	float Sampled(const TArray<float>& A, float S) const;
 	int32 NearestSample(float X, float Y, int32 MaxRing) const;
@@ -150,7 +155,7 @@ private:
 	TArray<int32> Arcs;
 	FVector Center = FVector::ZeroVector;
 
-	// ---- road course: samples every Ds metres ----
+	// ---- Grand Prix circuit: samples every Ds metres ----
 	int32 N = 0;
 	float Ds = 1.f;
 	TArray<FVector2D> Pts;
@@ -173,7 +178,7 @@ private:
 };
 
 /** Port of com.racingsim.track.PitLane: the Indianapolis-style pit lane layout (the oval only:
- *  on a road course nothing is ever in the pit lane). */
+ *  on a Grand Prix circuit nothing is ever in the pit lane). */
 namespace PitLane
 {
 	constexpr int32 Stalls = 33;

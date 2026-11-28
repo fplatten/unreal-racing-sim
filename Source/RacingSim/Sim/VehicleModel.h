@@ -10,7 +10,7 @@
  * (The Java frame is +Z forward, +Y up, +X left: Java (x, y, z) -> Unreal (z, -x, y).)
  */
 
-/** Which car: the Indy car races the oval, the Formula car the road course. */
+/** Which car: the Indy car races the oval, the Formula car the Grand Prix circuit. */
 enum class ECarType : uint8
 {
 	Indy,
@@ -63,7 +63,7 @@ struct RACINGSIM_API FVehicleSpec
 	/** The tires' peak friction coefficient and how it falls off with load (FTireModel). */
 	float TireMu = 1.55f;
 	float TireLoadSensitivity = 0.07f;
-	/** The most the brakes manage (m/s^2): the road course AI plans its braking with it. */
+	/** The most the brakes manage (m/s^2): the Grand Prix circuit AI plans its braking with it. */
 	float MaxBrakeDecel = 36.f;
 
 	// ---- Aero: drag and downforce areas (Cd A, Cl A in m^2) from minimum to maximum wing ----
@@ -92,9 +92,9 @@ struct RACINGSIM_API FVehicleSpec
 	 *  way round (the Java 3.2 left the turns at ~9,000 rpm, 20% down on power); the limiter
 	 *  (12,300 rpm) is ~243 mph in a tow. Tuning: -FinalDrive=. */
 	float FinalDrive = 3.55f;
-	/** Final drive on a road course: shorter, for the slow turns and the climb up the long
+	/** Final drive on a Grand Prix circuit: shorter, for the slow turns and the climb up the long
 	 *  straight (~205 mph on the limiter). */
-	float RoadFinalDrive = 4.2f;
+	float GrandPrixFinalDrive = 4.2f;
 	float DrivetrainEfficiency = 0.92f;
 	float ShiftTime = 0.06f;
 	float AutoUpshiftRpm = 11800.f;

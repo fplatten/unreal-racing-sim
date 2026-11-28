@@ -21,7 +21,7 @@ public:
 	FLinearColor Color(float X, float Y) const;
 	/** 0..1 woodland density at (x, y) with track offset d. */
 	float WoodDensity(float X, float Y, float D) const;
-	/** Track offset d at (x, y); on a road course the distance either side (no infield there). */
+	/** Track offset d at (x, y); on a Grand Prix circuit the distance either side (no infield there). */
 	float OffsetAt(float X, float Y) const
 	{
 		const float D = Track->Project(FVector(X, Y, 0)).D;

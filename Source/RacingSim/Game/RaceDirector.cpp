@@ -9,7 +9,7 @@ namespace
 	const float GridLanes[] = { -4.6f, -0.4f, 3.8f };
 	/** Inside line used when the player resets - well clear of the AI groove on the straights. */
 	float ResetLane() { return FTrackSpline::IsOval() ? -6.0f : -4.0f; }
-	/** Standing start (road course): two by two, staggered, the pole 8 m behind the line. */
+	/** Standing start (Grand Prix circuit): two by two, staggered, the pole 8 m behind the line. */
 	constexpr float PoleGap = 8.f;
 	constexpr float StaggerGap = 7.5f;
 	constexpr float StaggerLane = 3.0f;
@@ -208,7 +208,7 @@ int32 ARaceDirector::NextAiStall() const
 
 void ARaceDirector::GridSlot(int32 Slot, int32 CarCount, float& OutS, float& OutD)
 {
-	if (FTrackSpline::IsRoadCourse())
+	if (FTrackSpline::IsGrandPrix())
 	{
 		// staggered: pole on the left (the outside line into the first turn, a right-hander),
 		// each car half a row behind the one before it on the other side
@@ -328,7 +328,7 @@ void ARaceDirector::AsyncPhysicsTickActor(float Dt, float SimTime)
 		if (Drivers[i]) Drivers[i]->Update(Dt, Field);
 		else Cars[i]->PT_ApplyPlayerInput(Dt);
 	}
-	if (bRunning && !bWaitingForLights && FTrackSpline::IsRoadCourse())
+	if (bRunning && !bWaitingForLights && FTrackSpline::IsGrandPrix())
 	{
 		for (int32 i = 0; i < Cars.Num(); i++) PT_ApplyTrackLimits(i, Dt);
 	}
@@ -401,8 +401,8 @@ void ARaceDirector::PT_PlaceGrid(float Speed)
 
 void ARaceDirector::PT_StartRace()
 {
-	// the oval: a rolling start, three abreast; a road course: a standing start
-	const bool bStanding = FTrackSpline::IsRoadCourse();
+	// the oval: a rolling start, three abreast; a Grand Prix circuit: a standing start
+	const bool bStanding = FTrackSpline::IsGrandPrix();
 	PT_PlaceGrid(bStanding ? 0.f : RollingStartSpeed);
 	LightsTime = bStanding ? 0.f : -1.f;
 	GreenTime = -1.f;

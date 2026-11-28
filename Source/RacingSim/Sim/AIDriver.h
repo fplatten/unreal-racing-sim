@@ -18,7 +18,7 @@
  *    and swerve only when braking cannot prevent a hit.
  *  - Also: keeping clear of cars alongside, a little more room for the human player, the
  *    rolling-start formation and pit stops.
- *  - On a road course the same race craft with the turns' own directions (the inside of a
+ *  - On a Grand Prix circuit the same race craft with the turns' own directions (the inside of a
  *    right-hander is the right), braking zones ahead of the turns, the speed profile of the
  *    lane in use when off the racing line, and a standing start.
  *  The race craft departs from the Java AIDriver, which passed on any free side and swerved
@@ -68,7 +68,7 @@ public:
 		int32 PassesDone = 0, DraftPassesDone = 0;
 		int32 PassesAborted = 0, EmergencyMoves = 0;
 		int32 AbortStall = 0, AbortLate = 0, AbortYield = 0, AbortBlocked = 0;
-		// road course: passes that went down the inside on the brakes, and how many of them stuck
+		// Grand Prix circuit: passes that went down the inside on the brakes, and how many of them stuck
 		int32 OutbrakeStarts = 0, OutbrakesDone = 0;
 		double ClosingAtStart = 0.0;
 		// why the off-line ticks were off the line
@@ -101,7 +101,7 @@ private:
 	const FTrackSpline* Track;
 	const FRacingLine* Line;
 	FSpeedProfile Profile;
-	/** Road course: the same profile braking later, for a pass down the inside into a turn. */
+	/** Grand Prix circuit: the same profile braking later, for a pass down the inside into a turn. */
 	FSpeedProfile LateProfile;
 	float Aggression;
 
@@ -109,7 +109,7 @@ private:
 	bool bPassYield = false;
 	bool bPassFromDraft = false;
 	bool bEmergencyMove = false;
-	/** Road course: on the inside of the car being passed, braking later than it into the turn. */
+	/** Grand Prix circuit: on the inside of the car being passed, braking later than it into the turn. */
 	bool bOutbraking = false;
 	bool bOutbrakeCounted = false;
 	float PassCooldown = 0.f;
@@ -122,14 +122,14 @@ private:
 	float StallLimit = 0.f;      // give a pass up when gaining less than this (m/s)
 	float RunGap = 7.f;          // how close (m) a draft run closes up
 	bool bTurnPasser = false;    // veterans: passes in the chutes and turns, side by side through a turn
-	float OutbrakeReach = 6.f;   // road course: down the inside, how far back (m) a pass may still go for the brakes
+	float OutbrakeReach = 6.f;   // Grand Prix circuit: down the inside, how far back (m) a pass may still go for the brakes
 	float TopSpeed = 90.f;       // flat out at this wing level, no tow (m/s)
 	float FlatOutSpeed() const;
 	bool bPassTight = false;     // statistics: the current pass began in a turn or a short stretch
 	float TurnExitDistance(float S) const;
 	/** How far before a turn counts as "the turn is near" at speed V. */
 	float TurnApproach(float V) const;
-	/** For passing: in a turn worth racing for, and the distance to the next one (a road course:
+	/** For passing: in a turn worth racing for, and the distance to the next one (a Grand Prix circuit:
 	 *  to the next braking zone). */
 	bool PassTurn(float S) const;
 	float PassTurnDist(float S) const;

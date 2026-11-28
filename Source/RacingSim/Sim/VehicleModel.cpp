@@ -51,7 +51,7 @@ FVehicleSpec FVehicleSpec::Formula()
 	// ~700 hp at 12,000 rpm; peak power in top gear at 215 mph, the limiter ~220 mph in a tow
 	S.TorqueNm = { 208, 237, 322, 378, 421, 445, 445, 416, 378 };
 	S.FinalDrive = 3.92f;
-	S.RoadFinalDrive = 3.92f;
+	S.GrandPrixFinalDrive = 3.92f;
 	return S;
 }
 
@@ -59,9 +59,9 @@ FVehicleSpec FVehicleSpec::ForTrack()
 {
 	FString Key;
 	FParse::Value(FCommandLine::Get(), TEXT("Car="), Key);
-	const bool bFormula = Key.IsEmpty() ? FTrackSpline::IsRoadCourse() : !Key.Equals(TEXT("indy"), ESearchCase::IgnoreCase);
+	const bool bFormula = Key.IsEmpty() ? FTrackSpline::IsGrandPrix() : !Key.Equals(TEXT("indy"), ESearchCase::IgnoreCase);
 	FVehicleSpec S = bFormula ? Formula() : Indy();
-	if (FTrackSpline::IsRoadCourse()) S.FinalDrive = S.RoadFinalDrive;
+	if (FTrackSpline::IsGrandPrix()) S.FinalDrive = S.GrandPrixFinalDrive;
 	return S;
 }
 

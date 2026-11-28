@@ -10,7 +10,7 @@ namespace
 	constexpr float Spread = 140.f;
 	constexpr float Resolution = 2.f;
 	constexpr float MaxSpeed = 150.f;
-	/** Road course braking: how much of the grip the AI plans to use (tuning: -AiBrakeGrip=); the
+	/** Grand Prix circuit braking: how much of the grip the AI plans to use (tuning: -AiBrakeGrip=); the
 	 *  brakes' own limit is FVehicleSpec::MaxBrakeDecel. */
 	float BrakeConfidence()
 	{
@@ -73,7 +73,7 @@ FRacingLine::FRacingLine(const FTrackSpline* InTrack)
 {
 	if (!FTrackSpline::IsOval())
 	{
-		BuildRoadLine();
+		BuildGrandPrixLine();
 		return;
 	}
 	for (float Start : Track->TurnStarts()) Centers.Add(Start + FTrackSpline::Turn / 2.f);
@@ -107,7 +107,7 @@ float FRacingLine::PathCurvature(float S) const
 	return Curv[I] + (Curv[(I + 1) % Curv.Num()] - Curv[I]) * T;
 }
 
-void FRacingLine::BuildRoadLine()
+void FRacingLine::BuildGrandPrixLine()
 {
 	// Minimum curvature: each point of the line is pulled toward the straight line between its
 	// neighbours (Gauss-Seidel with over-relaxation), within the road less EdgeMargin. Solved on
@@ -194,11 +194,11 @@ FSpeedProfile::FSpeedProfile(const FRacingLine* InLine, const FVehicleSpec& InSp
 	const float K = 0.5f * FAeroModel::AirDensity * Aero.LiftArea;
 	if (!FTrackSpline::IsOval())
 	{
-		BuildRoad(Speeds, [this](float S) { return Line->PathCurvature(S); }, K);
+		BuildGrandPrix(Speeds, [this](float S) { return Line->PathCurvature(S); }, K);
 		for (int32 L = 0; L < NumLanes; L++)
 		{
 			const float D = (L - NumLanes / 2) * LaneSpacing;
-			BuildRoad(LaneSpeeds[L], [&Track, D](float S)
+			BuildGrandPrix(LaneSpeeds[L], [&Track, D](float S)
 			{
 				const float Kc = Track.Curvature(S);
 				return Kc / FMath::Max(1.f + Kc * D, 0.1f);
@@ -224,7 +224,7 @@ FSpeedProfile::FSpeedProfile(const FRacingLine* InLine, const FVehicleSpec& InSp
 	}
 }
 
-void FSpeedProfile::BuildRoad(TArray<float>& Out, TFunctionRef<float(float)> CurvatureAt, float K) const
+void FSpeedProfile::BuildGrandPrix(TArray<float>& Out, TFunctionRef<float(float)> CurvatureAt, float K) const
 {
 	// Corner speeds, then backwards from every corner: how fast the car can arrive and still
 	// slow down in time. The braking grip grows with downforce, but whatever the turn already

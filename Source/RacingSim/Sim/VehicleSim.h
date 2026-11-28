@@ -14,7 +14,7 @@
  *    median marked as grass;
  *  - anywhere else (infield, outside the outer wall, on top of a wall): the ground plane
  *    just below the apron, which is grass.
- * On a road course: the road (with its slopes), the kerbs through the turns, and grass run-off.
+ * On a Grand Prix circuit: the road (with its slopes), the kerbs through the turns, and grass run-off.
  */
 class RACINGSIM_API FTrackSurface
 {

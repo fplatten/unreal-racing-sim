@@ -21,13 +21,13 @@ enum class ERaceState : uint8 { Loading, Menu, Race, Results };
 struct FMenuSettings
 {
 	static constexpr int32 RaceLengths[2] = { 5, 10 };
-	/** The road course's laps are almost three times as long as the oval's. */
-	static constexpr int32 RoadRaceLengths[2] = { 3, 5 };
+	/** The Grand Prix circuit's laps are almost three times as long as the oval's. */
+	static constexpr int32 GrandPrixRaceLengths[2] = { 3, 5 };
 	static constexpr int32 MinOpponents = 1, MaxOpponents = 32;
 	static constexpr int32 MaxPitStops = 3;
 	static constexpr int32 DownforceSteps = 10;
 	static constexpr int32 Rows = 6, TrackRow = 0, PitRow = 4, DownforceRow = 5;
-	/** The wing a track starts you on: none on the oval, most of it on the road course. */
+	/** The wing a track starts you on: none on the oval, most of it on the Grand Prix circuit. */
 	static int32 DefaultDownforce(ETrackLayout L) { return L == ETrackLayout::Oval ? 0 : 8; }
 
 	ETrackLayout Track = ETrackLayout::Oval;
@@ -39,7 +39,7 @@ struct FMenuSettings
 	int32 PitStops = 0;
 	int32 Downforce = 0;
 
-	int32 Laps() const { return CustomLaps > 0 ? CustomLaps : (Track == ETrackLayout::Oval ? RaceLengths : RoadRaceLengths)[LapIndex]; }
+	int32 Laps() const { return CustomLaps > 0 ? CustomLaps : (Track == ETrackLayout::Oval ? RaceLengths : GrandPrixRaceLengths)[LapIndex]; }
 	/** Pit stops are only run on the oval (it has the pit lane). */
 	bool HasPits() const { return Track == ETrackLayout::Oval; }
 	int32 FieldSize() const { return Opponents + 1; }
@@ -56,7 +56,7 @@ struct FMenuSettings
  *
  * Command line:
  *   -Opponents=7 -Start=6 -Laps=5 -Pits=0 -Downforce=0   preset the menu
- *   -Track=road         race on the road course (standing start) instead of the oval; the
+ *   -Track=grandprix         race on the Grand Prix circuit (standing start) instead of the oval; the
  *                       menu's TRACK row reloads the level with ?Track= and the other settings
  *   -QuickStart         skip the menu and start the race straight away
  *   -Autopilot          the AI drives your car

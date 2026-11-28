@@ -2,9 +2,9 @@
 
 namespace
 {
-	/** Road course: how far ahead (s) the speed target looks, per m/s: the brakes are applied a
+	/** Grand Prix circuit: how far ahead (s) the speed target looks, per m/s: the brakes are applied a
 	 *  moment before the braking curve is reached rather than chasing it. */
-	constexpr float RoadSpeedLead = 0.2f;
+	constexpr float GrandPrixSpeedLead = 0.2f;
 	constexpr float CarWidthClearance = 2.9f;
 	constexpr float PassOffset = 3.6f;
 	/** Lateral distance below which a car ahead is considered "in our lane" (2 m wide cars). */
@@ -26,7 +26,7 @@ namespace
 	constexpr float NoPassingTime = 14.f;
 	/** A standing start: no passing moves for the first few seconds (cars hold their grid lane
 	 *  until they can merge, and follow the car ahead). */
-	constexpr float RoadNoPassingTime = 4.f;
+	constexpr float GrandPrixNoPassingTime = 4.f;
 	/** End of turn 2 relative to the start/finish line (where the opening-lap formation ends). */
 	constexpr float Turn2ExitRel = FTrackSpline::Straight / 2 + 2 * FTrackSpline::Turn + FTrackSpline::Chute + 40.f;
 	constexpr float CurvatureGain = 18.f;
@@ -53,7 +53,7 @@ namespace
 	float RoomClosing = 3.f;
 	/** Corner speed given up per unit of draft factor (dirty air). */
 	float DirtyAirSlowdown = 0.08f;
-	/** Road course, a pass down the inside on the brakes: the share of the grip the late braking
+	/** Grand Prix circuit, a pass down the inside on the brakes: the share of the grip the late braking
 	 *  plans on (the usual braking points plan on 0.82), and how far behind (m, centre to centre)
 	 *  the passer may be as the braking zone arrives and still go for it: + 6 m x aggression
 	 *  (the usual following distance is 9-12 m). */
@@ -99,7 +99,7 @@ FAIDriver::FAIDriver(FCarCore* InCar, const FRacingLine* InLine, const FSpeedPro
 	: Car(InCar), Track(&InLine->GetTrack()), Line(InLine), Profile(InProfile), LateProfile(InProfile), Aggression(FMath::Clamp(InAggression, 0.f, 1.f))
 {
 	ReadTuning();
-	if (FTrackSpline::IsRoadCourse()) LateProfile = Profile.WithBrakeGrip(Car->Sim->GetAero(), LateBrakeGrip);
+	if (FTrackSpline::IsGrandPrix()) LateProfile = Profile.WithBrakeGrip(Car->Sim->GetAero(), LateBrakeGrip);
 	TopSpeed = FlatOutSpeed();
 	// the lanes a car may use: the oval's road edges keep a car's width off the apron and the wall
 	if (FTrackSpline::IsOval())
@@ -127,9 +127,9 @@ FAIDriver::FAIDriver(FCarCore* InCar, const FRacingLine* InLine, const FSpeedPro
 
 int32 FAIDriver::PreferredWing(int32 Steps, int32 Jitter) const
 {
-	// road course: downforce is lap time everywhere but the long straight, so everyone runs a
+	// Grand Prix circuit: downforce is lap time everywhere but the long straight, so everyone runs a
 	// lot of it: rookies all of it (10), veterans trim a little off for the straights (8-9)
-	if (FTrackSpline::IsRoadCourse()) return FMath::Clamp(FMath::RoundToInt((1.f - 0.15f * Aggression) * Steps) + FMath::Min(Jitter, 0), 0, Steps);
+	if (FTrackSpline::IsGrandPrix()) return FMath::Clamp(FMath::RoundToInt((1.f - 0.15f * Aggression) * Steps) + FMath::Min(Jitter, 0), 0, Steps);
 	// rookies run more wing (stable, slower), veterans less (fast, loose): 5 .. 1 of 10, +-1. (A
 	// rookie on 8-9 was ~1.5 s a lap off the pace: a full field swarmed them, three wide.)
 	return FMath::Clamp(FMath::RoundToInt((0.5f - 0.4f * Aggression) * Steps) + Jitter, 0, Steps);
@@ -143,7 +143,7 @@ float FAIDriver::TurnExitDistance(float S) const
 
 bool FAIDriver::PassTurn(float S) const
 {
-	// a road course's flat-out kinks and fast sweeps are not turns to race for: only where the
+	// a Grand Prix circuit's flat-out kinks and fast sweeps are not turns to race for: only where the
 	// road bends and the speed profile is under this car's flat-out speed (the racing line runs
 	// straight through a kink in the road edges)
 	if (FTrackSpline::IsOval()) return Track->InTurn(S);
@@ -155,7 +155,7 @@ float FAIDriver::PassTurnDist(float S) const
 	if (FTrackSpline::IsOval()) return Track->DistanceToNextTurn(S);
 	if (PassTurn(S)) return 0.f;
 	if (S == CachedBrakeS) return CachedBrakeDist;
-	// road course: the next braking zone (where this car has to slow down noticeably)
+	// Grand Prix circuit: the next braking zone (where this car has to slow down noticeably)
 	const float V = FMath::Max(Car->ForwardSpeed(), Profile.At(S));
 	CachedBrakeS = S;
 	CachedBrakeDist = 1500.f;
@@ -172,7 +172,7 @@ float FAIDriver::PassTurnDist(float S) const
 
 float FAIDriver::PassTurnDirection(float S) const
 {
-	// the turn a pass is racing for: on a road course the one at the next braking zone (not a
+	// the turn a pass is racing for: on a Grand Prix circuit the one at the next braking zone (not a
 	// kink on the way there)
 	if (FTrackSpline::IsOval() || PassTurn(S)) return Track->TurnDirection(S);
 	return Track->TurnDirection(S + PassTurnDist(S) + 10.f);
@@ -180,8 +180,8 @@ float FAIDriver::PassTurnDirection(float S) const
 
 float FAIDriver::TurnApproach(float V) const
 {
-	// "the turn is near": 80 m on the oval (lifting, at most a dab of the brakes); on a road
-	// course the distance is to the braking zone already
+	// "the turn is near": 80 m on the oval (lifting, at most a dab of the brakes); on the Grand
+	// Prix circuit the distance is to the braking zone already
 	return FTrackSpline::IsOval() ? 80.f : 60.f;
 }
 
@@ -189,7 +189,7 @@ void FAIDriver::SetDownforceLevel(float Level)
 {
 	Car->Sim->GetAero().SetDownforceLevel(Level);
 	Profile = Profile.WithAero(Car->Sim->GetAero());
-	if (FTrackSpline::IsRoadCourse()) LateProfile = Profile.WithBrakeGrip(Car->Sim->GetAero(), LateBrakeGrip);
+	if (FTrackSpline::IsGrandPrix()) LateProfile = Profile.WithBrakeGrip(Car->Sim->GetAero(), LateBrakeGrip);
 	TopSpeed = FlatOutSpeed();
 }
 
@@ -210,8 +210,8 @@ void FAIDriver::ResetForRace()
 	GridLane = Car->TrackD();
 	// a standing start has no formation: everyone races from the green, merging into line as
 	// soon as there is room
-	bFormationDone = FTrackSpline::IsRoadCourse();
-	bReadyToRelease = FTrackSpline::IsRoadCourse();
+	bFormationDone = FTrackSpline::IsGrandPrix();
+	bReadyToRelease = FTrackSpline::IsGrandPrix();
 	bMergeHold = false;
 }
 
@@ -324,7 +324,7 @@ void FAIDriver::Update(float Dt, const TArray<FCarCore*>& Field)
 	// wide), and a car that is simply faster may go by without a tow.
 	RaceTime += Dt;
 	PassCooldown = FMath::Max(0.f, PassCooldown - Dt);
-	const bool bPassingAllowed = bFormationDone && !bMergeHold && RaceTime > (FTrackSpline::IsOval() ? NoPassingTime : RoadNoPassingTime) && PassCooldown <= 0.f;
+	const bool bPassingAllowed = bFormationDone && !bMergeHold && RaceTime > (FTrackSpline::IsOval() ? NoPassingTime : GrandPrixNoPassingTime) && PassCooldown <= 0.f;
 	const FCarCore* DraftRunTarget = nullptr;
 	const FCarCore* SetupTarget = nullptr;
 	// Every driver wants the place ahead. Through the turns, hang back a little (out of the dirty
@@ -354,9 +354,9 @@ void FAIDriver::Update(float Dt, const TArray<FCarCore*>& Field)
 		bool bRoom = PassDistance < RoomLeft;
 		float Lane = (bRoom && !HasCompany(Blocker, Field)) ? ChoosePassLane(Blocker, Field) : NAN;
 		bool bOutbrakeMove = false;
-		if (FTrackSpline::IsRoadCourse() && !PassTurn(S))
+		if (FTrackSpline::IsGrandPrix() && !PassTurn(S))
 		{
-			// Road course. With the braking zone about 1.5 s ahead and close behind: down the
+			// Grand Prix circuit. With the braking zone about 1.5 s ahead and close behind: down the
 			// inside, to brake later than the car ahead (no tow or speed advantage needed).
 			// Otherwise no pass is started in the braking zone itself (the car ahead is already
 			// slowing for it).
@@ -421,9 +421,9 @@ void FAIDriver::Update(float Dt, const TArray<FCarCore*>& Field)
 		// keeps a pass going in a turn at all)
 		const bool bTurnAhead = !PassTurn(S) && PassTurnDist(S) < TurnApproach(V);
 		bool bTooLate = !bEmergencyMove && Ds > 4.f && (bTurnAhead || (PassTurn(S) && !bTurnPasser));
-		if (FTrackSpline::IsRoadCourse())
+		if (FTrackSpline::IsGrandPrix())
 		{
-			// road course: a pass is made on the brakes. On the inside, close enough as the braking
+			// Grand Prix circuit: a pass is made on the brakes. On the inside, close enough as the braking
 			// zone arrives (a veteran from further back), brake later than the car being passed
 			// and draw alongside before the turn-in; on the outside, be ahead. In the turn itself
 			// only a veteran keeps a pass going that is not yet ahead.
@@ -615,13 +615,13 @@ void FAIDriver::Update(float Dt, const TArray<FCarCore*>& Field)
 
 	// ---------------- speed control ----------------
 	float VTarget = Profile.At(S + 4.f);
-	if (FTrackSpline::IsRoadCourse())
+	if (FTrackSpline::IsGrandPrix())
 	{
 		// look a little further ahead for the braking points; off the racing line (passing,
 		// defending, side by side) the turn is tighter, so slower
 		// (going down the inside on the brakes: the later braking points)
 		const FSpeedProfile& P = bOutbraking && PassTarget ? LateProfile : Profile;
-		const float Ahead = S + 4.f + RoadSpeedLead * FMath::Max(V, 0.f);
+		const float Ahead = S + 4.f + GrandPrixSpeedLead * FMath::Max(V, 0.f);
 		VTarget = P.At(Ahead);
 		if (LaneWeight > 0.05f) VTarget = FMath::Lerp(VTarget, FMath::Min(VTarget, P.LaneAt(Ahead, LaneD)), FMath::Min(1.f, LaneWeight));
 	}
@@ -747,7 +747,7 @@ void FAIDriver::ApplySpeed(float VTarget, float S, float D, float Intended)
 	else
 	{
 		Throttle = 0.f;
-		// (a road course's braking zones want the brakes on firmly at once)
+		// (a Grand Prix circuit's braking zones want the brakes on firmly at once)
 		Brake = FMath::Clamp(-Err * (FTrackSpline::IsOval() ? 0.12f : 0.3f), 0.f, 1.f);
 		if (FMath::Abs(V) < 1.5f) Brake = FMath::Min(Brake, HoldBrake);   // never engage reverse
 	}

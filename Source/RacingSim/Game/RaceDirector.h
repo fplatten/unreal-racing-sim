@@ -85,7 +85,7 @@ public:
 	/** Highest wing level an AI car runs (of DownforceSteps). */
 	static constexpr int32 AiMaxDownforce = DownforceSteps;
 	/**
-	 * Track limits (the road course): all four wheels off the tarmac for more than LimitsOffTime s at
+	 * Track limits (the Grand Prix circuit): all four wheels off the tarmac for more than LimitsOffTime s at
 	 * racing speed (a cut corner, or running wide) cuts the car's power to LimitsThrottle for
 	 * LimitsPenalty s; counted again once the car has been back on the tarmac (as the Java game).
 	 */
@@ -102,7 +102,7 @@ public:
 	/** Adds a car in grid order (index 0 = pole). Driver null = driven by the keyboard. Game thread, before the race. */
 	void AddCar(ARaceCar* Car, TUniquePtr<FAIDriver> Driver);
 	/** Grid position (s, d) of a slot: on the oval rows of three abreast, pole on the inside; on a
-	 *  road course two by two, staggered, behind the start line. */
+	 *  Grand Prix circuit two by two, staggered, behind the start line. */
 	static void GridSlot(int32 Slot, int32 CarCount, float& OutS, float& OutD);
 	/** Lines the field up on the grid and starts a race (applied on the next physics step). */
 	void RequestStart(int32 Laps, int32 Stops);

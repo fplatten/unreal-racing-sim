@@ -212,7 +212,7 @@ void ARacingHUD::DrawSplash(ARacingGameMode* Gm, float Opacity)
 	Rect(0, VH * 0.58f, VW, 200, FLinearColor(0, 0, 0, 0.35f));
 	Centered(TEXT("RACING SIM"), Base * 4.4f, White, VW / 2, VH * 0.58f + 160, true);
 	Centered(FTrackSpline::IsOval() ? TEXT("2.5-MILE OVAL   -   OPEN-WHEEL RACING   -   33-CAR FIELD")
-		: TEXT("4.352-MILE ROAD COURSE   -   OPEN-WHEEL RACING   -   STANDING START"), Base * 1.1f, FLinearColor(1.f, 0.85f, 0.35f, 1), VW / 2, VH * 0.58f + 62);
+		: TEXT("4.352-MILE GRAND PRIX CIRCUIT   -   OPEN-WHEEL RACING   -   STANDING START"), Base * 1.1f, FLinearColor(1.f, 0.85f, 0.35f, 1), VW / 2, VH * 0.58f + 62);
 
 	const float BarW = 640.f, BarH = 12.f, BarX = (VW - BarW) / 2, BarY = 120;
 	const float Progress = Gm->GetSplashProgress();
@@ -236,12 +236,12 @@ void ARacingHUD::DrawMenu(ARacingGameMode* Gm)
 	Rect(Px, Py + Ph - 6, Pw, 6, Accent);
 	Centered(TEXT("RACING SIM"), Base * 3.2f, White, VW / 2, Py + Ph - 30, true);
 	Centered(M.Track == ETrackLayout::Oval ? TEXT("2.5-mile oval  -  open-wheel cars  -  rolling start, three abreast")
-		: TEXT("4.352-mile road course  -  102 m of hills  -  standing start"), Base, MenuDim, VW / 2, Py + Ph - 110);
+		: TEXT("4.352-mile Grand Prix circuit  -  102 m of hills  -  standing start"), Base, MenuDim, VW / 2, Py + Ph - 110);
 	Centered(TEXT("RACE SETUP"), Base * 1.2f, Gold, VW / 2, Py + Ph - 160, true);
 
 	const TCHAR* Labels[] = { TEXT("TRACK"), TEXT("RACE LENGTH"), TEXT("OPPONENTS"), TEXT("STARTING POSITION"), TEXT("PIT STOPS"), TEXT("DOWNFORCE") };
 	const FString Values[] = {
-		M.Track == ETrackLayout::Oval ? FString(TEXT("OVAL")) : FString(TEXT("ROAD")),
+		M.Track == ETrackLayout::Oval ? FString(TEXT("OVAL")) : FString(TEXT("GRAND PRIX")),
 		FString::Printf(TEXT("%d LAPS"), M.Laps()),
 		FString::Printf(TEXT("%d   (%d cars)"), M.Opponents, M.FieldSize()),
 		FString::Printf(TEXT("P%d of %d"), M.StartPosition, M.FieldSize()),

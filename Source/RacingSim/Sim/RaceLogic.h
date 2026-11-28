@@ -43,7 +43,7 @@ private:
 
 /**
  * The racing line d(s). On the oval the classic line (RacingLine): high on the straights, low at
- * the apex. On a road course the minimum-curvature line within the road (less the car's width):
+ * the apex. On a Grand Prix circuit the minimum-curvature line within the road (less the car's width):
  * out wide, clip the apex, out wide again, worked out once when the track is loaded.
  */
 class RACINGSIM_API FRacingLine
@@ -51,22 +51,22 @@ class RACINGSIM_API FRacingLine
 public:
 	static constexpr float High = 4.3f;
 	static constexpr float Low = -5.0f;
-	/** How close (m) the road-course line comes to the road edge (car center). */
+	/** How close (m) the Grand Prix circuit line comes to the road edge (car center). */
 	static constexpr float EdgeMargin = 1.3f;
 
 	explicit FRacingLine(const FTrackSpline* InTrack);
 	const FTrackSpline& GetTrack() const { return *Track; }
 	float Offset(float S) const;
-	/** Signed curvature of the line itself (+ = left); road course only. */
+	/** Signed curvature of the line itself (+ = left); Grand Prix circuit only. */
 	float PathCurvature(float S) const;
 
 private:
-	void BuildRoadLine();
+	void BuildGrandPrixLine();
 
 	const FTrackSpline* Track;
 	TArray<float> Centers;
 	float HalfWidth;
-	// road course: offsets and path curvature every Step metres
+	// Grand Prix circuit: offsets and path curvature every Step metres
 	float Step = 2.f;
 	TArray<float> Offsets, Curv;
 };
@@ -75,21 +75,21 @@ private:
 class RACINGSIM_API FSpeedProfile
 {
 public:
-	/** BrakeGrip: road course, how much of the grip the braking points plan on (negative: the
+	/** BrakeGrip: Grand Prix circuit, how much of the grip the braking points plan on (negative: the
 	 *  usual, -AiBrakeGrip=). */
 	FSpeedProfile(const FRacingLine* Line, const FVehicleSpec& Spec, const FAeroModel& Aero, float GripFactor, float BrakingDecel, float BrakeGrip = -1.f);
 	FSpeedProfile WithAero(const FAeroModel& Aero) const;
-	/** The same profile braking on BrakeGrip of the grip (a road course's late-braking pass). */
+	/** The same profile braking on BrakeGrip of the grip (a Grand Prix circuit's late-braking pass). */
 	FSpeedProfile WithBrakeGrip(const FAeroModel& Aero, float BrakeGrip) const;
 	float At(float S) const;
-	/** Road course: the speed for a fixed lane (constant d) rather than the racing line. */
+	/** Grand Prix circuit: the speed for a fixed lane (constant d) rather than the racing line. */
 	float LaneAt(float S, float D) const;
 	static float CornerSpeed(float M, float R, float Bank, float Mu, float K);
 
 private:
-	/** Road course: corner speeds for curvatures K, then the braking pass (grip, downforce, the
+	/** Grand Prix circuit: corner speeds for curvatures K, then the braking pass (grip, downforce, the
 	 *  grip the turn already uses, and the slope). */
-	void BuildRoad(TArray<float>& Out, TFunctionRef<float(float)> CurvatureAt, float K) const;
+	void BuildGrandPrix(TArray<float>& Out, TFunctionRef<float(float)> CurvatureAt, float K) const;
 
 	const FRacingLine* Line;
 	FVehicleSpec Spec;

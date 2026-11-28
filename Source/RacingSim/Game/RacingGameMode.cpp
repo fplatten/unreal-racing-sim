@@ -57,9 +57,9 @@ namespace
 	/** The loading step's text (the track and scenery steps name the track being built). */
 	FString LoadStepText(int32 Step)
 	{
-		if (FTrackSpline::IsRoadCourse())
+		if (FTrackSpline::IsGrandPrix())
 		{
-			if (Step == 1) return TEXT("Building the 4.352-mile road course");
+			if (Step == 1) return TEXT("Building the 4.352-mile Grand Prix circuit");
 			if (Step == 2) return TEXT("Planting the forest");
 			if (Step == 4) return TEXT("Lining up the grid");
 		}
@@ -265,7 +265,7 @@ bool FMenuSettings::Change(int32 Delta)
 	switch (Row)
 	{
 	case TrackRow:
-		Track = Track == ETrackLayout::Oval ? ETrackLayout::Road : ETrackLayout::Oval;
+		Track = Track == ETrackLayout::Oval ? ETrackLayout::GrandPrix : ETrackLayout::Oval;
 		Downforce = DefaultDownforce(Track);
 		CustomLaps = -1;
 		if (!HasPits()) PitStops = 0;
@@ -849,7 +849,7 @@ void ARacingGameMode::OrbitGrid(float Dt)
 	ARaceDirector::GridSlot(Cars / 2, FMath::Max(Cars, 1), MidS, Dummy);
 	const float Sweep = FMath::Sin(OrbitAngle);
 	const FTrackSpline& Spline = Track->GetSpline();
-	// (the oval: from the infield; a road course: from the run-off on the left)
+	// (the oval: from the infield; a Grand Prix circuit: from the run-off on the left)
 	const float EyeD = FTrackSpline::IsOval() ? -13.f : FMath::Max(Spline.MinD(MidS) + 2.f, -11.f);
 	const FVector Eye = Spline.Point(MidS + 32.f * Sweep, EyeD + 3.f * FMath::Cos(OrbitAngle * 0.7f)) + FVector(0, 0, 4.5f);
 	const FVector Center = Spline.Point(MidS + 8.f * Sweep, 0.5f) + FVector(0, 0, 0.4f);
@@ -1182,7 +1182,7 @@ void ARacingGameMode::LogClassification()
 		100.0 * A.OffPassing / Off, 100.0 * A.OffEmergency / Off, 100.0 * A.OffAvoiding / Off, 100.0 * A.OffHolding / Off, 100.0 * A.OffReturning / Off, 100.0 * A.OffTracking / Off);
 	UE_LOG(LogRacingSim, Display, TEXT("SimCheck: AI passing: closing speed at pull-out %.1f m/s; abandoned: not gaining %d, too late for the turn %d, yielded on the outside %d, lane closed %d"),
 		A.PassStarts ? A.ClosingAtStart / A.PassStarts : 0.0, A.AbortStall, A.AbortLate, A.AbortYield, A.AbortBlocked);
-	if (FTrackSpline::IsRoadCourse())
+	if (FTrackSpline::IsGrandPrix())
 	{
 		UE_LOG(LogRacingSim, Display, TEXT("SimCheck: AI late braking down the inside: %d tried, %d made the pass"), A.OutbrakeStarts, A.OutbrakesDone);
 	}

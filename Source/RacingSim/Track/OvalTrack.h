@@ -15,7 +15,7 @@ class UMaterialInterface;
 /**
  * The track: geometry (TrackSpline), what the wheels stand on (FTrackSurface) and the
  * procedurally built meshes and colliders (port of com.racingsim.track.TrackBuilder). The oval,
- * or the road course (built in RoadCourse.cpp) with the hills around it,
+ * or the Grand Prix circuit (built in GrandPrix.cpp) with the hills around it,
  * whichever FTrackSpline::Layout says.
  */
 UCLASS()
@@ -40,9 +40,9 @@ public:
 	/** Builds meshes and colliders (called once by BeginPlay). */
 	void Build();
 
-	/** Height (m) of the land at a world (x, y): the hills around a road course, flat round the oval. */
+	/** Height (m) of the land at a world (x, y): the hills around a Grand Prix circuit, flat round the oval. */
 	float GroundHeight(float X, float Y) const;
-	/** Road course: how far (m) a world (x, y) is beyond the nearest wall (negative: inside it). */
+	/** Grand Prix circuit: how far (m) a world (x, y) is beyond the nearest wall (negative: inside it). */
 	float BeyondWall(float X, float Y, float& OutS) const;
 
 protected:
@@ -55,7 +55,7 @@ private:
 
 	void BuildSurface(class FMeshBuilder& Asphalt, FMeshBuilder& AsphaltVis, FMeshBuilder& Paint, FMeshBuilder& Grass, FMeshBuilder& Wall) const;
 	void BuildGround();
-	void BuildRoadCourse(FMeshBuilder& Asphalt, FMeshBuilder& AsphaltVis, FMeshBuilder& Paint, FMeshBuilder& Grass, FMeshBuilder& Wall, FMeshBuilder& Deco) const;
+	void BuildGrandPrix(FMeshBuilder& Asphalt, FMeshBuilder& AsphaltVis, FMeshBuilder& Paint, FMeshBuilder& Grass, FMeshBuilder& Wall, FMeshBuilder& Deco) const;
 	void BuildTerrain();
 	float Groove(float S, float D) const;
 	float SurfaceVariation(float S, float D) const;
@@ -75,7 +75,7 @@ private:
 	TUniquePtr<FGroundShade> Shade;
 	TUniquePtr<FRacingLine> Line;
 	bool bBuilt = false;
-	// road course terrain heights (m) on a grid
+	// Grand Prix circuit terrain heights (m) on a grid
 	TArray<float> Terrain;
 	float TerrainX0 = 0.f, TerrainY0 = 0.f, TerrainCell = 12.f;
 	int32 TerrainNx = 0, TerrainNy = 0;

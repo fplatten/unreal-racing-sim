@@ -1,6 +1,6 @@
-# Road course centerline
+# Grand Prix circuit centerline
 
-How `Source/RacingSim/Sim/RoadLayout.inl` was made from a circuit map (1920x1080, the track drawn
+How `Source/RacingSim/Sim/GrandPrixLayout.inl` was made from a circuit map (1920x1080, the track drawn
 as red / cyan / yellow sector lines). Run in this folder with the map saved as `map.jpg`:
 
 1. `javac Extract.java && java Extract map.jpg` - the colored line pixels, clustered (`pts.txt`).
@@ -12,8 +12,8 @@ as red / cyan / yellow sector lines). Run in this folder with the map saved as `
    chicane), so every corner keeps the map's angle with a realistic radius; the loop is closed
    (`shaped.txt`). `python peaks.py` lists the corners (angle, tightest radius).
 5. `python emit.py` - starts the lap at the start/finish line, writes a point every ~5 m
-   (`RoadLayout.inl`) and `final_px.txt`; `java Overlay map.jpg final_px.txt overlay.png` draws
+   (`GrandPrixLayout.inl`) and `final_px.txt`; `java Overlay map.jpg final_px.txt overlay.png` draws
    the result over the map.
 
 The height profile (102.2 m from the lowest point to the summit) is in `TrackSpline.cpp`
-(`RoadElevation`).
+(`GrandPrixElevation`).
