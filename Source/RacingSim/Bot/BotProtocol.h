@@ -80,6 +80,9 @@ public:
 	};
 
 	FBotConnection(FSocket* InSocket, int32 InId);
+	/** A local bot (a trained policy run in the game): no socket; Responder answers each line sent
+	 *  to it at once, on the sending thread, so it drives with no delay. */
+	FBotConnection(TFunction<FString(const FString&)> InResponder, const FString& InName);
 	~FBotConnection();
 
 	int32 Id() const { return ConnId; }
@@ -97,8 +100,9 @@ public:
 private:
 	void Handle(const FString& Line);
 
-	FSocket* Socket;
-	int32 ConnId;
+	FSocket* Socket = nullptr;
+	TFunction<FString(const FString&)> Responder;
+	int32 ConnId = 0;
 	std::atomic<bool> bOpen{ true };
 	std::atomic<bool> bHello{ false };
 	mutable FCriticalSection Lock;
@@ -120,6 +124,8 @@ public:
 	virtual ~FBotServer() override;
 
 	int32 GetPort() const { return Port; }
+	/** The id given to the newest connection (0 before any). */
+	int32 LastId() const { FScopeLock L(&Lock); return NextId - 1; }
 	/** Connected bots that have said hello, in the order they connected. */
 	TArray<TSharedPtr<FBotConnection>> Ready() const;
 

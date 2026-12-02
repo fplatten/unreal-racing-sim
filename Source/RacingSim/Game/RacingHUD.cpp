@@ -231,7 +231,7 @@ void ARacingHUD::DrawMenu(ARacingGameMode* Gm)
 {
 	const FMenuSettings& M = Gm->GetMenu();
 	const FLinearColor MenuPanel(0.02f, 0.03f, 0.06f, 0.72f), Idle(1, 1, 1, 0.07f), MenuDim(0.70f, 0.72f, 0.76f, 1);
-	const float Pw = 660, Ph = 732, Px = (VW - Pw) / 2, Py = (VH - Ph) / 2;
+	const float Pw = 660, Ph = 830, Px = (VW - Pw) / 2, Py = (VH - Ph) / 2;
 	Rect(Px, Py, Pw, Ph, MenuPanel);
 	Rect(Px, Py + Ph - 6, Pw, 6, Accent);
 	Centered(TEXT("RACING SIM"), Base * 3.2f, White, VW / 2, Py + Ph - 30, true);
@@ -239,25 +239,27 @@ void ARacingHUD::DrawMenu(ARacingGameMode* Gm)
 		: TEXT("4.352-mile Grand Prix circuit  -  102 m of hills  -  standing start"), Base, MenuDim, VW / 2, Py + Ph - 110);
 	Centered(TEXT("RACE SETUP"), Base * 1.2f, Gold, VW / 2, Py + Ph - 160, true);
 
-	const TCHAR* Labels[] = { TEXT("TRACK"), TEXT("RACE LENGTH"), TEXT("OPPONENTS"), TEXT("STARTING POSITION"), TEXT("PIT STOPS"), TEXT("DOWNFORCE") };
+	const TCHAR* Labels[] = { TEXT("TRACK"), TEXT("RACE LENGTH"), TEXT("OPPONENTS"), TEXT("STARTING POSITION"), TEXT("PIT STOPS"), TEXT("DOWNFORCE"), TEXT("BOT DRIVER"), TEXT("BOT STARTS") };
 	const FString Values[] = {
 		M.Track == ETrackLayout::Oval ? FString(TEXT("OVAL")) : FString(TEXT("GRAND PRIX")),
 		FString::Printf(TEXT("%d LAPS"), M.Laps()),
 		FString::Printf(TEXT("%d   (%d cars)"), M.Opponents, M.FieldSize()),
 		FString::Printf(TEXT("P%d of %d"), M.StartPosition, M.FieldSize()),
 		!M.HasPits() ? FString(TEXT("N/A")) : M.PitStops == 0 ? FString(TEXT("NONE")) : FString::Printf(TEXT("%d %s"), M.PitStops, M.PitStops == 1 ? TEXT("STOP") : TEXT("STOPS")),
-		FString() };
-	const float BoxW = 560, BoxH = 50, X = VW / 2 - BoxW / 2;
+		FString(),
+		M.HasBot() ? M.BotFile : FString(TEXT("NONE  (ENTER: CHOOSE)")),
+		!M.HasBot() ? FString(TEXT("-")) : M.BotSlot == 0 ? FString(TEXT("YOUR CAR")) : FString::Printf(TEXT("P%d of %d"), M.BotSlot, M.FieldSize()) };
+	const float BoxW = 560, BoxH = 46, X = VW / 2 - BoxW / 2;
 	for (int32 i = 0; i < FMenuSettings::Rows; i++)
 	{
 		const bool bOn = i == M.Row;
-		const float Y = Py + Ph - 250 - i * (BoxH + 10);
+		const float Y = Py + Ph - 250 - i * (BoxH + 8);
 		Rect(X, Y, BoxW, BoxH, bOn ? Accent : Idle);
-		Text(Labels[i], Base * 1.15f, bOn ? White : MenuDim, X + 22, Y + BoxH - 14);
+		Text(Labels[i], Base * 1.15f, bOn ? White : MenuDim, X + 22, Y + BoxH - 12);
 		if (i != FMenuSettings::DownforceRow)
 		{
 			const FString V = bOn ? TEXT("<  ") + Values[i] + TEXT("  >") : Values[i];
-			Centered(V, Base * 1.4f, bOn ? White : MenuDim, X + BoxW - 130, Y + BoxH - 10);
+			Centered(V, Base * 1.3f, bOn ? White : MenuDim, X + BoxW - 130, Y + BoxH - 9);
 			continue;
 		}
 		// slider: SPEED (minimum downforce) .. CONTROL (maximum downforce)
@@ -275,16 +277,16 @@ void ARacingHUD::DrawMenu(ARacingGameMode* Gm)
 		Rect(SliderX, SliderY - 3, FMath::Max(1.f, SliderW * Frac), 6, Gold);
 		Rect(SliderX + SliderW * Frac - 6, SliderY - 13, 12, 26, bOn ? White : MenuDim);
 	}
-	Centered(TEXT("UP / DOWN choose a setting  -  LEFT / RIGHT change it  -  ENTER start the race"), Base, White, VW / 2, Py + 160);
-	Centered(TEXT("W/Up throttle   S/Down brake   A/D steer (or click mouse wheel: mouse steering)   E/Q shift"), Base * 0.85f, MenuDim, VW / 2, Py + 115);
-	Centered(TEXT("T auto gearbox   R reset to start line   C camera   G graphics quality   H help   Esc quit game"), Base * 0.85f, MenuDim, VW / 2, Py + 87);
+	Centered(TEXT("UP / DOWN choose a setting  -  LEFT / RIGHT change it  -  ENTER start the race"), Base, White, VW / 2, Py + 184);
+	Centered(TEXT("W/Up throttle   S/Down brake   A/D steer (or click mouse wheel: mouse steering)   E/Q shift"), Base * 0.85f, MenuDim, VW / 2, Py + 139);
+	Centered(TEXT("T auto gearbox   R reset to start line   C camera   G graphics quality   H help   Esc quit game"), Base * 0.85f, MenuDim, VW / 2, Py + 111);
 	Centered(M.Track == ETrackLayout::Oval ? TEXT("Pit stops: stop in your yellow box (pit lane off turn 4) and stay put for the 8 s countdown.")
-		: TEXT("Standing start: wait on the grid until all five red lights go out, then go."), Base * 0.85f, MenuDim, VW / 2, Py + 59);
-	Centered(TEXT("Race in the draft: tuck in behind a car to cut drag and slingshot past."), Base * 0.85f, MenuDim, VW / 2, Py + 31);
+		: TEXT("Standing start: wait on the grid until all five red lights go out, then go."), Base * 0.85f, MenuDim, VW / 2, Py + 83);
+	Centered(TEXT("Race in the draft: tuck in behind a car to cut drag and slingshot past."), Base * 0.85f, MenuDim, VW / 2, Py + 57);
 
 	// external bots (-Bots=): who is connected
 	const FString BotStatus = Gm->GetBotStatus();
-	if (!BotStatus.IsEmpty()) Centered(BotStatus, Base * 0.9f, Gold, VW / 2, Py + Ph + 34);
+	if (!BotStatus.IsEmpty()) Centered(BotStatus, Base * 0.85f, Gold, VW / 2, Py + 31);
 
 	// racing wheel: what is connected and what it reads, so the axes and buttons can be checked
 	// and set up (controller.properties next to RacingSim.exe)

@@ -219,6 +219,13 @@ FBotConnection::FBotConnection(FSocket* InSocket, int32 InId) : Socket(InSocket)
 	Socket->SetNonBlocking(true);
 }
 
+FBotConnection::FBotConnection(TFunction<FString(const FString&)> InResponder, const FString& InName)
+	: Responder(MoveTemp(InResponder))
+{
+	BotName = InName;
+	bHello = true;
+}
+
 FBotConnection::~FBotConnection()
 {
 	if (Socket)
@@ -238,12 +245,19 @@ bool FBotConnection::Latest(FControl& Out) const
 
 void FBotConnection::Send(const FString& Line)
 {
-	if (bOpen) Outbox.Enqueue(Line + TEXT("\n"));
+	if (!bOpen) return;
+	if (Responder)
+	{
+		const FString Reply = Responder(Line);
+		if (!Reply.IsEmpty()) Handle(Reply);
+		return;
+	}
+	Outbox.Enqueue(Line + TEXT("\n"));
 }
 
 bool FBotConnection::Pump()
 {
-	if (!bOpen) return false;
+	if (!bOpen || !Socket) return false;
 	// send everything queued
 	FString Line;
 	while (Outbox.Dequeue(Line))

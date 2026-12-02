@@ -1,4 +1,5 @@
 #include "Game/RacingGameMode.h"
+#include "Bot/BotLauncher.h"
 #include "Audio/SoundSynth.h"
 #include "Car/RacingController.h"
 #include "Car/RaceCar.h"
@@ -284,11 +285,42 @@ bool FMenuSettings::Change(int32 Delta)
 	case PitRow:
 		PitStops = HasPits() ? FMath::Clamp(PitStops + Delta, 0, MaxPitStops) : 0;
 		break;
-	default:
+	case DownforceRow:
 		Downforce = FMath::Clamp(Downforce + Delta, 0, DownforceSteps);
 		break;
+	case BotRow:
+		break;   // the game mode opens the file browser / removes the bot
+	default:
+		if (HasBot())
+		{
+			// YOUR CAR (0), then P1 .. last, skipping your own grid slot
+			BotSlot = (BotSlot + Delta + FieldSize() + 1) % (FieldSize() + 1);
+			if (BotSlot == StartPosition) BotSlot = (BotSlot + Delta + FieldSize() + 1) % (FieldSize() + 1);
+		}
+		break;
 	}
+	FixBotSlot(Delta >= 0 ? 1 : -1);
 	return Row == 2 || Row == 3;
+}
+
+void FMenuSettings::FixBotSlot(int32 Dir)
+{
+	if (BotSlot < 0) return;
+	BotSlot = FMath::Min(BotSlot, FieldSize());
+	if (BotSlot == StartPosition)
+	{
+		BotSlot += Dir;
+		if (BotSlot > FieldSize()) BotSlot = StartPosition - 1;
+		if (BotSlot < 1) BotSlot = StartPosition < FieldSize() ? StartPosition + 1 : 0;
+	}
+}
+
+void FMenuSettings::SetBotFile(const FString& Name)
+{
+	BotFile = Name;
+	if (HasBot() && BotSlot < 0) BotSlot = FieldSize();
+	if (!HasBot()) BotSlot = -1;
+	FixBotSlot(1);
 }
 
 ARacingGameMode::ARacingGameMode()
@@ -308,6 +340,28 @@ void ARacingGameMode::StartPlay()
 {
 	const TCHAR* Cmd = FCommandLine::Get();
 	if (const int32 BotPort = FBotServer::ConfiguredPort(); BotPort > 0) BotServer = FBotServer::Start(BotPort);
+	// the bot chosen on BOT DRIVER outlives the level: after a change of track its program is
+	// started again for this game mode's bot server (a trained policy just carries on)
+	{
+		FBotLauncher& L = FBotLauncher::Get();
+		if (L.HasFile())
+		{
+			if (!L.InProcess()) L.Relaunch(EnsureBotServer());
+			Menu.BotFile = FPaths::GetCleanFilename(L.File());
+			Menu.BotSlot = L.Slot;
+		}
+	}
+	// -BotFile=<file> [-BotSlot=N]: as if chosen on BOT DRIVER (0 = your car, else a grid position)
+	{
+		FString BotFileArg;
+		if (FParse::Value(Cmd, TEXT("BotFile="), BotFileArg) && !FBotLauncher::Get().HasFile())
+		{
+			ChooseBotFile(BotFileArg);
+			int32 Slot = -1;
+			if (FParse::Value(Cmd, TEXT("BotSlot="), Slot)) Menu.SetBotSlot(Slot);
+			FBotLauncher::Get().Slot = Menu.BotSlot;
+		}
+	}
 	bSimCheck = FParse::Param(Cmd, TEXT("SimCheck"));
 	bWallCheck = FParse::Param(Cmd, TEXT("WallCheck"));
 	bCarCheck = FParse::Param(Cmd, TEXT("CarCheck"));
@@ -355,6 +409,8 @@ void ARacingGameMode::StartPlay()
 	FParse::Value(Cmd, TEXT("Seconds="), CheckSeconds);
 	Menu.Opponents = FMath::Clamp(Menu.Opponents, bWallCheck ? 0 : FMenuSettings::MinOpponents, FMenuSettings::MaxOpponents);
 	Menu.StartPosition = FMath::Clamp(Menu.StartPosition, 1, Menu.FieldSize());
+	Menu.FixBotSlot(1);   // the bot (BOT STARTS) stays on the grid, off your slot
+	FBotLauncher::Get().Slot = Menu.BotSlot;
 	Menu.PitStops = FMath::Clamp(Menu.PitStops, 0, FMenuSettings::MaxPitStops);
 	Menu.Downforce = FMath::Clamp(Menu.Downforce, 0, FMenuSettings::DownforceSteps);
 	FString Shots;
@@ -628,9 +684,64 @@ void ARacingGameMode::StartRace()
 	}
 }
 
+FBotServer* ARacingGameMode::EnsureBotServer()
+{
+	if (!BotServer) BotServer = FBotServer::Start(BotProtocol::DefaultPort);
+	for (int32 Port = BotProtocol::DefaultPort + 1; !BotServer && Port < BotProtocol::DefaultPort + 20; Port++) BotServer = FBotServer::Start(Port);
+	return BotServer.Get();
+}
+
+void ARacingGameMode::ChooseBotFile(const FString& File)
+{
+	FBotLauncher& L = FBotLauncher::Get();
+	if (!FBotLauncher::Supported(File))
+	{
+		BotFileError = FPaths::GetCleanFilename(File) + TEXT(" is not a bot (.py, .json, .exe, .bat, .cmd or .jar)");
+		return;
+	}
+	FString Error;
+	const bool bJson = FPaths::GetExtension(File).Equals(TEXT("json"), ESearchCase::IgnoreCase);
+	if (!L.Launch(File, bJson ? BotServer.Get() : EnsureBotServer(), Error))
+	{
+		L.Stop();
+		Menu.SetBotFile(FString());
+		BotFileError = FPaths::GetCleanFilename(File) + TEXT(": ") + Error;
+		return;
+	}
+	BotFileError.Reset();
+	Menu.SetBotFile(FPaths::GetCleanFilename(File));
+	L.Slot = Menu.BotSlot;
+}
+
+void ARacingGameMode::EndPlay(const EEndPlayReason::Type Reason)
+{
+	// quitting the game stops the chosen bot; a change of track (a level reload) keeps it
+	if (Reason == EEndPlayReason::Quit || Reason == EEndPlayReason::EndPlayInEditor) FBotLauncher::Get().Stop();
+	Super::EndPlay(Reason);
+}
+
 void ARacingGameMode::AttachBots()
 {
 	Director->DetachBots();
+	const TArray<TObjectPtr<ARaceCar>>& Cars = Director->GetCars();
+	int32 Hz = 30;
+	FParse::Value(FCommandLine::Get(), TEXT("BotHz="), Hz);
+	// the bot chosen on the menu: the car at its grid position, or yours
+	int32 ChosenIndex = INDEX_NONE;
+	TSharedPtr<FBotConnection> Chosen = Menu.HasBot() ? FBotLauncher::Get().Connection(BotServer.Get()) : nullptr;
+	if (Chosen)
+	{
+		for (int32 i = 0; i < Cars.Num(); i++)
+		{
+			if (Menu.BotSlot <= 0 ? Cars[i]->Core().bPlayer : i == FMath::Min(Menu.BotSlot, Cars.Num()) - 1) ChosenIndex = i;
+		}
+		if (ChosenIndex != INDEX_NONE)
+		{
+			ARaceCar* Car = Cars[ChosenIndex];
+			Director->AttachBot(ChosenIndex, MakeShared<FExternalDriver>(Chosen, &Car->Core(), Hz));
+			UE_LOG(LogTemp, Display, TEXT("Bot %s drives %s"), *Chosen->Name(), Car->Core().bPlayer ? TEXT("your car") : *Car->Core().Name);
+		}
+	}
 	if (!BotServer) return;
 	int32 Want = 0;
 	if (FParse::Value(FCommandLine::Get(), TEXT("BotCount="), Want) && Want > 0)
@@ -638,16 +749,14 @@ void ARacingGameMode::AttachBots()
 		const double End = FPlatformTime::Seconds() + 60.0;
 		while (BotServer->Ready().Num() < Want && FPlatformTime::Seconds() < End) FPlatformProcess::Sleep(0.02f);
 	}
-	const TArray<TSharedPtr<FBotConnection>> Ready = BotServer->Ready();
-	const TArray<TObjectPtr<ARaceCar>>& Cars = Director->GetCars();
+	TArray<TSharedPtr<FBotConnection>> Ready = BotServer->Ready();
+	Ready.Remove(Chosen);
 	TArray<int32> Targets;
 	if (FParse::Param(FCommandLine::Get(), TEXT("BotPlayer")))
 	{
-		for (int32 i = 0; i < Cars.Num(); i++) if (Cars[i]->Core().bPlayer) Targets.Add(i);
+		for (int32 i = 0; i < Cars.Num(); i++) if (Cars[i]->Core().bPlayer && i != ChosenIndex) Targets.Add(i);
 	}
-	for (int32 i = Cars.Num() - 1; i >= 0; i--) if (!Cars[i]->Core().bPlayer) Targets.Add(i);
-	int32 Hz = 30;
-	FParse::Value(FCommandLine::Get(), TEXT("BotHz="), Hz);
+	for (int32 i = Cars.Num() - 1; i >= 0; i--) if (!Cars[i]->Core().bPlayer && i != ChosenIndex) Targets.Add(i);
 	for (int32 k = 0; k < FMath::Min(Ready.Num(), Targets.Num()); k++)
 	{
 		ARaceCar* Car = Cars[Targets[k]];
@@ -658,6 +767,10 @@ void ARacingGameMode::AttachBots()
 
 FString ARacingGameMode::GetBotStatus() const
 {
+	const FBotLauncher& L = FBotLauncher::Get();
+	if (L.IsBrowsing()) return TEXT("Choose a bot file in the file browser...");
+	if (!BotFileError.IsEmpty()) return BotFileError;
+	if (L.HasFile()) return TEXT("BOT ") + FPaths::GetCleanFilename(L.File()) + TEXT(": ") + L.Status(BotServer.Get());
 	if (!BotServer) return FString();
 	const TArray<TSharedPtr<FBotConnection>> Ready = BotServer->Ready();
 	if (Ready.Num() == 0) return FString::Printf(TEXT("Bot server on port %d: no bots connected"), BotServer->GetPort());
@@ -741,7 +854,9 @@ void ARacingGameMode::ChangeSetting(int32 Dir)
 {
 	if (bReloading) return;
 	const bool bTrack = Menu.Row == FMenuSettings::TrackRow;
-	if (Menu.Change(Dir)) BuildField();
+	const bool bField = Menu.Change(Dir);
+	FBotLauncher::Get().Slot = Menu.BotSlot;
+	if (bField) BuildField();
 	if (bTrack) ReloadForTrack();
 }
 
@@ -798,6 +913,27 @@ void ARacingGameMode::HandleInput(float Dt)
 	}
 	if (State == ERaceState::Menu)
 	{
+		// BOT DRIVER: a chosen file comes back from the browser; Enter / Right browse, Left removes the bot
+		FBotLauncher& Launcher = FBotLauncher::Get();
+		FString Chosen;
+		if (Launcher.PollBrowse(Chosen) && !Chosen.IsEmpty()) ChooseBotFile(Chosen);
+		if (Menu.Row == FMenuSettings::BotRow)
+		{
+			const bool bBrowse = bEnter || Pressed(P, { EKeys::Right, EKeys::Gamepad_DPad_Right }) || W.WasPressed(EWheel::Right);
+			const bool bRemove = Pressed(P, { EKeys::Left, EKeys::Gamepad_DPad_Left }) || W.WasPressed(EWheel::Left);
+			if (bBrowse || bRemove)
+			{
+				HeldDirection = 0;
+				if (bBrowse) Launcher.Browse();
+				else
+				{
+					Launcher.Stop();
+					BotFileError.Reset();
+					Menu.SetBotFile(FString());
+				}
+				return;
+			}
+		}
 		if (Pressed(P, { EKeys::Up, EKeys::Gamepad_DPad_Up }) || W.WasPressed(EWheel::Up)) Menu.Row = (Menu.Row + FMenuSettings::Rows - 1) % FMenuSettings::Rows;
 		if (Pressed(P, { EKeys::Down, EKeys::Gamepad_DPad_Down }) || W.WasPressed(EWheel::Down)) Menu.Row = (Menu.Row + 1) % FMenuSettings::Rows;
 		const bool bLeft = Pressed(P, { EKeys::Left, EKeys::Gamepad_DPad_Left }) || W.WasPressed(EWheel::Left);

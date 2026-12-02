@@ -5,6 +5,9 @@ public class RacingSim : ModuleRules
 	public RacingSim(ReadOnlyTargetRules Target) : base(Target)
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
+		// each source file compiles on its own: several keep same-named helpers in anonymous
+		// namespaces, which unity builds (files merged by whatever grouping UBT picks) collide on
+		bUseUnity = false;
 		// includes are written relative to the module folder ("Sim/...", "Track/...")
 		PublicIncludePaths.Add(ModuleDirectory);
 

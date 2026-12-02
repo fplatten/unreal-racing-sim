@@ -52,6 +52,21 @@
 
 ### Race a bot
 
+**From the menu** (the easiest way):
+1. **BOT DRIVER:** press Enter (or Right) to open the file browser and choose a bot file. Left removes it.
+
+   | File | How it runs |
+   |---|---|
+   | `.json` | A trained policy (`policy.json` from training), run inside the game: no Python needed |
+   | `.py` | With Python |
+   | `.exe`, `.bat` / `.cmd`, `.jar` | As a program (`.jar` with `java -jar`) |
+
+   - The game starts it, with `--port` set, and the status line shows when it has connected.
+2. **BOT STARTS:** where it races: **YOUR CAR**, or a grid position (P1 = pole).
+3. **Enter** on any other row starts the race.
+
+**By hand**, for any number of bots:
+
 1. **Start the game with the bot server on:** `RacingSim.exe -Bots=4510 -Track=grandprix`.
 2. **Start your bot**, for example `python bots/python/examples/baseline.py`.
    - The menu lists connected bots.
@@ -61,6 +76,8 @@
 4. **Lost bots:** a bot that goes quiet for 2 s, or disconnects, gives its car back to the built-in AI.
 
 - **Headless:** `-SimCheck -Bots=4510 -BotCount=1` waits up to 60 s for one bot, then races.
+- **Scripted**, as if chosen on the menu: `-BotFile=<file> -BotSlot=<0 your car | grid position>` (works with `-SimCheck` too).
+- **Change of track:** the chosen bot carries over (a program is started again for the new level).
 - **Lap times:** the baseline bot laps the Grand Prix circuit in 120.0 s here and in 120.3 s in the Java game.
 
 ### Train a bot

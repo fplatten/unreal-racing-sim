@@ -26,7 +26,7 @@ struct FMenuSettings
 	static constexpr int32 MinOpponents = 1, MaxOpponents = 32;
 	static constexpr int32 MaxPitStops = 3;
 	static constexpr int32 DownforceSteps = 10;
-	static constexpr int32 Rows = 6, TrackRow = 0, PitRow = 4, DownforceRow = 5;
+	static constexpr int32 Rows = 8, TrackRow = 0, PitRow = 4, DownforceRow = 5, BotRow = 6, BotStartRow = 7;
 	/** The wing a track starts you on: none on the oval, most of it on the Grand Prix circuit. */
 	static int32 DefaultDownforce(ETrackLayout L) { return L == ETrackLayout::Oval ? 0 : 8; }
 
@@ -38,6 +38,15 @@ struct FMenuSettings
 	int32 StartPosition = 6;
 	int32 PitStops = 0;
 	int32 Downforce = 0;
+	/** BOT DRIVER: the chosen bot file's name ("" for none); BOT STARTS: 0 = your car, else a grid position. */
+	FString BotFile;
+	int32 BotSlot = -1;
+
+	bool HasBot() const { return !BotFile.IsEmpty(); }
+	/** Keeps the bot's grid position on the grid and off your own slot (that's "YOUR CAR"). */
+	void FixBotSlot(int32 Dir);
+	void SetBotFile(const FString& Name);
+	void SetBotSlot(int32 Slot) { BotSlot = FMath::Max(0, Slot); FixBotSlot(1); }
 
 	int32 Laps() const { return CustomLaps > 0 ? CustomLaps : (Track == ETrackLayout::Oval ? RaceLengths : GrandPrixRaceLengths)[LapIndex]; }
 	/** Pit stops are only run on the oval (it has the pit lane). */
@@ -86,6 +95,7 @@ public:
 
 	virtual void StartPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	static void AddReferencedObjects(UObject* InThis, FReferenceCollector& Collector);
 
 	// ---- read by the HUD ----
@@ -227,6 +237,12 @@ private:
 	TUniquePtr<FBotServer> BotServer;
 	/** Hands the race's cars to the connected bots (StartRace). */
 	void AttachBots();
+	/** The bot server, started on demand (port 4510, else the next free one). */
+	FBotServer* EnsureBotServer();
+	/** BOT DRIVER: starts the bot in a chosen file. */
+	void ChooseBotFile(const FString& File);
+	/** Why the last bot file could not be used ("" if it could). */
+	FString BotFileError;
 	/** Draws the bots' debug lines over the track. */
 	void DrawBotDebug();
 
